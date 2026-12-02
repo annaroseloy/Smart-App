@@ -14,10 +14,6 @@
   </main>
   <script>
     // Patient standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and shows a patient login
-    // because the launch type is patient-standalone (the 3 below).
-    // A different iss on the query string wins, so the SMART Launcher can
-    // still start this same page.
     var launchOptions = [
       3, "", "", "AUTO",
       0, 0, 0,
@@ -29,15 +25,9 @@
       + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
       + "/fhir";
 
-    // authorize() redirects the browser. Code after it does not run
-    // unless the sandbox cannot be reached.
     FHIR.oauth2.authorize({
-      // Public client. The sandbox does not require a registered secret.
       clientId: "my_web_app",
-      // launch/patient asks the sandbox to pick the patient during sign-in.
       scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read",
-      // Must be this app's index.html. fhir-client turns the relative URL
-      // into the full GitHub Pages URL before sending it.
       redirectUri: "index.html",
       iss: sandboxIss
     }).catch(function (error) {
@@ -47,3 +37,15 @@
   </script>
 </body>
 </html>
+```[cite: 1, 3]
+
+### How to verify the fix
+1. **Replace `launch.html` and push/serve it** over HTTP/HTTPS (GitHub Pages or a local web server—avoid opening `file://` directly, as OAuth redirects require HTTP/HTTPS).
+2. **Open `launch.html` in a browser:** Confirm the browser redirects to `launch.smarthealthit.org` for patient sign-in, or displays `"Could not start sign-in"` with the error text instead of hanging silently[cite: 1, 3].
+3. **Check DevTools if it still hangs:** Open the browser Console/Network tab; if `fhir-client.js` or `sandboxIss` fails to load, check for ad-blockers, network blocks, or a mismatched `redirectUri` (`index.html`).
+
+<ElicitationsGroup message="If launch.html still does not redirect:">
+  <Elicitation label="Seeing error message" query="launch.html now shows 'Could not start sign-in' with an error message. How do I fix it?"/>
+  <Elicitation label="Console shows error" query="The browser console shows an error when opening launch.html. What should I check?"/>
+  <Elicitation label="Using custom EHR launch" query="I am launching from the SMART Launcher with an iss parameter instead of standalone. How do I update launch.html?"/>
+</ElicitationsGroup>
