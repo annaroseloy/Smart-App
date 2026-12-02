@@ -55,6 +55,13 @@
       + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
       + "/fhir";
 
+    // Clear stale SMART OAuth entries before starting a fresh authorization flow.
+    Object.keys(sessionStorage).forEach(function (key) {
+      if (key.indexOf("SMART") !== -1 || key.indexOf("fhir") !== -1) {
+        sessionStorage.removeItem(key);
+      }
+    });
+
     // authorize() redirects the browser. Code after it does not run
     // unless the sandbox cannot be reached.
     FHIR.oauth2.authorize({
@@ -63,9 +70,8 @@
       // launch/patient asks the sandbox to pick the patient during sign-in.
       // patient/Observation.read allows reading the signed-in patient's observations.
       scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read",
-      // Must be this app's index.html. fhir-client turns the relative URL
-      // into the full GitHub Pages URL before sending it.
-      redirectUri: "index.html",
+      // Explicit full URL avoids path/slash mismatches on GitHub Pages.
+      redirectUri: new URL("./index.html", location.href).href,
       iss: sandboxIss
     }).catch(function (error) {
       var errorNode = document.getElementById("error");
