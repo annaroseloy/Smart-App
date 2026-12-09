@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
+  <title>Sign in | Patient Medications</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
     body {
@@ -12,38 +12,39 @@
       padding: 0 1rem;
       max-width: 42rem;
       line-height: 1.5;
-      color: #111827;
-      background: #ffffff;
+      color: #172033;
+      background: #f8fafc;
     }
-    h1 {
-      font-size: 1.5rem;
-      line-height: 1.25;
-      margin: 0 0 0.75rem;
+    main {
+      background: #fff;
+      border: 1px solid #dbe3ee;
+      border-radius: 8px;
+      padding: 1.5rem;
     }
-    a {
-      color: #1d4ed8;
-    }
+    h1 { font-size: 1.4rem; margin: 0 0 .75rem; }
+    .muted { color: #586579; }
     .error {
       color: #991b1b;
       background: #fef2f2;
       border-left: 3px solid #991b1b;
-      padding: 0.75rem 1rem;
+      padding: .75rem 1rem;
     }
+    a { color: #2457c5; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
+    <h1>Connecting to patient sign-in…</h1>
+    <p class="muted">
+      You are being redirected to the SMART sandbox. Sign in as the patient,
+      then the sandbox will return you to the medications page.
+    </p>
     <p><a href="./">Back to the app</a></p>
-    <p id="error" class="error" hidden></p>
+    <p id="error" class="error" hidden role="alert"></p>
   </main>
+
   <script>
-    // Patient standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and shows a patient login
-    // because the launch type is patient-standalone (the 3 below).
-    // A different iss on the query string wins, so the SMART Launcher can
-    // still start this same page.
+    // Patient standalone launch against the SMART Health IT R4 sandbox.
     var launchOptions = [
       3, "", "", "AUTO",
       0, 0, 0,
@@ -51,33 +52,35 @@
       0, 1, ""
     ];
 
-    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
-      + "/fhir";
+    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/" +
+      btoa(JSON.stringify(launchOptions))
+        .replace(/=+$/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_") +
+      "/fhir";
 
-    // Clear stale SMART OAuth entries before starting a fresh authorization flow.
+    // Clear stale authorization values before starting a fresh sign-in.
     Object.keys(sessionStorage).forEach(function (key) {
-      if (key.indexOf("SMART") !== -1 || key.indexOf("fhir") !== -1) {
+      if (key.indexOf("SMART") !== -1 ||
+          key.toLowerCase().indexOf("fhir") !== -1) {
         sessionStorage.removeItem(key);
       }
     });
 
-    // authorize() redirects the browser. Code after it does not run
-    // unless the sandbox cannot be reached.
     FHIR.oauth2.authorize({
-      // Public client. The sandbox does not require a registered secret.
       clientId: "my_web_app",
-      // launch/patient asks the sandbox to pick the patient during sign-in.
-      // patient/Observation.read allows reading the signed-in patient's observations.
-      scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read",
-      // Explicit full URL avoids path/slash mismatches on GitHub Pages.
+
+      // Request only patient context and MedicationRequest read access.
+      scope: "launch/patient openid fhirUser patient/MedicationRequest.read",
+
       redirectUri: new URL("./index.html", location.href).href,
       iss: sandboxIss
     }).catch(function (error) {
       var errorNode = document.getElementById("error");
       document.querySelector("h1").textContent = "Could not start sign-in";
       errorNode.hidden = false;
-      errorNode.textContent = error && error.message ? error.message : String(error);
+      errorNode.textContent =
+        error && error.message ? error.message : String(error);
     });
   </script>
 </body>
