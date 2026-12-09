@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -159,7 +160,7 @@
       <div>
         <h1>Patient Medications</h1>
         <p class="muted">
-          Prescriptions associated with your signed-in patient record
+          Active prescriptions associated with your patient record
         </p>
       </div>
 
@@ -176,7 +177,7 @@
       <h2>Sign in to view medications</h2>
 
       <p class="muted">
-        Sign in through the SMART sandbox to view the medications
+        Sign in through the SMART sandbox to view active medications
         available in your patient record.
       </p>
 
@@ -187,18 +188,18 @@
 
     <p id="loading" class="status" role="status"
        aria-live="polite" hidden>
-      Loading patient medications…
+      Loading active medications…
     </p>
 
     <p id="error" class="status error" role="alert" hidden></p>
 
     <p id="empty" class="status empty" hidden>
-      No medication prescriptions were found for this patient.
+      No active medication prescriptions were found for this patient.
     </p>
 
     <section
       id="medications"
-      aria-label="Patient medications"
+      aria-label="Active patient medications"
       hidden>
     </section>
 
@@ -415,7 +416,7 @@
       dl.appendChild(dd);
     }
 
-    // Display medication cards.
+    // Display active medication cards.
     function renderMedications(requests) {
       medicationList.replaceChildren();
 
@@ -461,14 +462,15 @@
         addDetail(
           dl,
           "Start date",
-          formatDate(
-            (instruction &&
-              instruction.timing &&
-              instruction.timing.repeat &&
-              instruction.timing.repeat.boundsPeriod &&
-              instruction.timing.repeat.boundsPeriod.start) ||
-            request.authoredOn
-          )
+          (instruction &&
+            instruction.timing &&
+            instruction.timing.repeat &&
+            instruction.timing.repeat.boundsPeriod &&
+            instruction.timing.repeat.boundsPeriod.start)
+            ? formatDate(
+                instruction.timing.repeat.boundsPeriod.start
+              )
+            : formatDate(request.authoredOn)
         );
 
         card.appendChild(dl);
@@ -498,7 +500,7 @@
           );
         }
 
-        // Request only MedicationRequest resources for this patient.
+        // Request MedicationRequest resources for this patient.
         var query =
           "MedicationRequest?patient=" +
           encodeURIComponent(patientId) +
@@ -507,9 +509,11 @@
         return client.request(query).then(function (response) {
           loading.hidden = true;
 
+          // IMPORTANT: Only include active prescriptions.
           var requests = getResources(response).filter(function (resource) {
             return resource &&
-              resource.resourceType === "MedicationRequest";
+              resource.resourceType === "MedicationRequest" &&
+              resource.status === "active";
           });
 
           renderMedications(requests);
@@ -519,25 +523,16 @@
       .catch(function (authOrRequestError) {
         loading.hidden = true;
 
-        if (
-          authOrRequestError &&
-          authOrRequestError.message &&
-          /authorization|token|launch|state|session|oauth|no.*client/i
-            .test(authOrRequestError.message)
-        ) {
-          signedOut.hidden = false;
-        } else {
-          signedOut.hidden = false;
+        signedOut.hidden = false;
 
-          showError(
-            "Unable to load patient medications. " +
-            (
-              authOrRequestError && authOrRequestError.message
-                ? authOrRequestError.message
-                : "Please sign in again."
-            )
-          );
-        }
+        showError(
+          "Unable to load patient medications. " +
+          (
+            authOrRequestError && authOrRequestError.message
+              ? authOrRequestError.message
+              : "Please sign in again."
+          )
+        );
       });
 
     // Sign out of the application.
